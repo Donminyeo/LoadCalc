@@ -9,15 +9,61 @@ def get_image_base64(path):
 
 st.markdown("""
     <style>
+    /* metric style */
     [data-testid="stMetricLabel"] p {
         font-size: 25px;
-    }
-
-    [data-testid="stMetricValue"] p {
-        font-size: 30px;
+        text-decoration: underline;
     }
     </style>
 """, unsafe_allow_html=True)
+
+st.markdown("""
+    <style>
+    /* metric style */
+    [data-testid="stMetricValue"] * {
+        background-color: yellow;
+        width: fit-content; /* 바탕색을 텍스트 길이에 맞춤 */
+        border-radius: 15px;
+        padding: 5px 10px;
+        color: red;
+        font-size: 40px;
+        font-weight: bold;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+st.markdown(
+    """
+    <style>
+    /* 재사용 가능한 공통 스타일 클래스 생성 (.highlight-box) */
+    .highlight-box {
+        color: red;                 
+        font-size: 25px;            
+        background-color: yellow;   
+        width: fit-content;         
+        padding: 5px 15px;          
+        border-radius: 15px; 
+        font-weight: bold; /* 위젯과 비슷한 두께감을 위해 굵기 추가 */
+        margin-bottom: 1rem; /* 아래 요소와의 여백 */
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    """
+    <style>
+    /* 재사용 가능한 공통 스타일 클래스 생성 (.unhighlight-box) */
+    .unhighlight-box {
+        color: black;                 
+        font-size: 25px;            
+        margin-bottom: 1rem; /* 아래 요소와의 여백 */
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 image_dmn = Image.open("dmn_img.jpg")
 image_insta = Image.open("Instagram_icon.png")
@@ -42,7 +88,7 @@ st.title("영끌 대출 계산기❤️")
 
 col1, col2 = st.columns([14, 1])
 with col2:
-    st.markdown("*v1.2*")
+    st.markdown("*v1.3*")
 
 col1, col2, col3 = st.columns([2, 8, 2])
 
@@ -236,20 +282,34 @@ if st.button('계산🎉🎉'):
         outcome_final = LTV_outcome if LTV_outcome < DSR_outcome else DSR_outcome
 
         if marriage_history == 0: #LTV와 DSR중 작은 것
-            st.markdown('#### 대출 한도: {:.2f}억'.format(min(LTV_outcome, DSR_outcome)))
+            if area != 0:
+                #st.markdown('#### 대출 한도: {:.2f}억'.format(min(LTV_outcome, DSR_outcome)))
+                result_html = '<div class="highlight-box">대출 한도: {:.2f}억</div>'.format(min(LTV_outcome, DSR_outcome))
+                st.markdown(result_html, unsafe_allow_html=True)
+            else: #규제지역 캡을 고려할때는 스타일 제거
+                result_html = '<div class="unhighlight-box">대출 한도: {:.2f}억</div>'.format(min(LTV_outcome, DSR_outcome))
+                st.markdown(result_html, unsafe_allow_html=True)
             st.write('')
 
         else: #결혼했다면, 캡 + 한사람의 신용대출 추가로 가능
             st.markdown('*결혼하였으므로 소득 높은 사람의 추가 신용대출 가능 (1억 한도)*')
             outcome_original = outcome_final #신용대출 더하기 전
             credit_loan = income_bigger if income_bigger < 1 else 1
-            st.caption('대출 한도: {:.2f}억 + 신용 대출: {:.2f}억'.format(outcome_original, credit_loan))
+
             if income_bigger < 1:
                 outcome_final = outcome_original + income_bigger
             else: #1억보다 소득이 높아도 최대 1억 가능
                 outcome_final = outcome_original + 1
 
-            st.markdown('#### 대출 한도: {:.2f}억'.format(outcome_final))
+            st.caption('(대출 한도: {:.2f}억 + 신용 대출: {:.2f}억)'.format(outcome_original, credit_loan))
+
+            if area != 0:
+                #st.markdown('#### 대출 한도: {:.2f}억'.format(outcome_final))
+                result_html = '<div class="highlight-box">대출 한도: {:.2f}억</div>'.format(outcome_final)
+                st.markdown(result_html, unsafe_allow_html=True)
+            else:  # 규제지역 캡을 고려할때는 스타일 제거
+                result_html = '<div class="unhighlight-box">대출 한도: {:.2f}억</div>'.format(outcome_final)
+                st.markdown(result_html, unsafe_allow_html=True)
             st.write('')
 
         #st.divider()
@@ -258,21 +318,22 @@ if st.button('계산🎉🎉'):
             if outcome_final != 0:
                 outcome_final_org = outcome_final # 캡 고려하기 전 : Delta 구하는 목적
                 if house_price_idx in range(2):  ## 15억 이하
-                    st.error("‼️️️*규제지역 캡 고려 필요*‼️**15억 이하 매물에 대해 {}억**".format(area_cap1))
+                    st.error("‼️️️*추가로 규제지역 캡 고려 필요*‼️**15억 이하 매물에 대해, 대출 한도 {}억**".format(area_cap1))
                     ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                     if marriage_history == 1: #결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
                         outcome_final = min(outcome_original, area_cap1) + credit_loan
+                        st.caption('(대출 한도: {:.2f}억 + 신용 대출: {:.2f}억)'.format(min(outcome_original, area_cap1), credit_loan))
                     else: ## 결혼안했다면 outcome_final과 캡 중 작은 것
                         outcome_final = min(outcome_final, area_cap1)
                 elif house_price_idx == 2: ## 25억 이하
-                    st.error("‼️️️*규제지역 캡 고려 필요*‼️**25억 이하 매물에 대해 {}억**".format(area_cap2))
+                    st.error("‼️️️*추가로 규제지역 캡 고려 필요*‼️**25억 이하 매물에 대해, 대출 한도 {}억**".format(area_cap2))
                     ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                     if marriage_history == 1:  # 결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
                         outcome_final = min(outcome_original, area_cap2) + credit_loan
                     else: ## 결혼안했다면 outcome_final과 캡 중 작은 것
                         outcome_final = min(outcome_final, area_cap2)
                 else: ## 25억 초과
-                    st.error("‼️️️*규제지역 캡 고려 필요*‼️**25억 초과 매물에 대해 {}억**".format(area_cap3))
+                    st.error("‼️️️*추가로 규제지역 캡 고려 필요*‼️**25억 초과 매물에 대해, 대출 한도 {}억**".format(area_cap3))
                     ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                     if marriage_history == 1:  # 결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
                         outcome_final = min(outcome_original, area_cap3) + credit_loan
@@ -282,10 +343,9 @@ if st.button('계산🎉🎉'):
 
                 delta = (outcome_final - outcome_final_org) / outcome_final_org * 100
                 if delta == 0:
-                    st.metric(label="캡 적용 고려한 한도 (**변화 ❌**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
+                    st.metric(label="**캡 적용 고려한 최종 대출 한도** (**변화 ❌**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
                 else:
-                    st.metric(label="캡 적용 고려한 한도 (**변화 ⭕**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
-
+                    st.metric(label="**캡 적용 고려한 최종 대출 한도** (**변화 ⭕**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
 
         st.divider()
         st.write(

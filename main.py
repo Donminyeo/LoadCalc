@@ -40,9 +40,9 @@ except FileNotFoundError:
 st.title("❤️ 돈미녀의")
 st.title("영끌 대출 계산기 ❤️")
 
-col1, col2 = st.columns([3, 1])
+col1, col2 = st.columns([9, 1])
 with col2:
-    st.markdown("*v1.1*")
+    st.markdown("*v1.2*")
 
 col1, col2, col3 = st.columns([2, 8, 2])
 
@@ -240,7 +240,8 @@ else:
     else: #결혼했다면, 캡 + 한사람의 신용대출 추가로 가능
         st.markdown('*결혼하였으므로 소득 높은 사람의 추가 신용대출 가능 (1억 한도)*')
         outcome_original = outcome_final #신용대출 더하기 전
-        st.caption('대출 한도: {:.2f}억 + 신용 대출: {:.2f}억'.format(outcome_original, income_bigger))
+        credit_loan = income_bigger if income_bigger < 1 else 1
+        st.caption('대출 한도: {:.2f}억 + 신용 대출: {:.2f}억'.format(outcome_original, credit_loan))
         if income_bigger < 1:
             outcome_final = outcome_original + income_bigger
         else: #1억보다 소득이 높아도 최대 1억 가능
@@ -249,35 +250,40 @@ else:
         st.markdown('#### 대출 한도: {:.2f}억'.format(outcome_final))
         st.write('')
 
-    st.divider()
-    if area == 0: #규제지역이면 캡 고려 필요
+    #st.divider()
+    # 규제지역이면 캡 고려 필요
+    if area == 0:
         if outcome_final != 0:
             outcome_final_org = outcome_final # 캡 고려하기 전 : Delta 구하는 목적
             if house_price_idx in range(2):  ## 15억 이하
-                st.error("‼️️️*규제지역 캡 적용*‼️**15억 이하 매물에 대해 {}억**".format(area_cap1))
+                st.error("‼️️️*규제지역 캡 고려 필요*‼️**15억 이하 매물에 대해 {}억**".format(area_cap1))
                 ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                 if marriage_history == 1: #결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
-                    outcome_final = min(outcome_original, area_cap1) + income_bigger
+                    outcome_final = min(outcome_original, area_cap1) + credit_loan
                 else: ## 결혼안했다면 outcome_final과 캡 중 작은 것
                     outcome_final = min(outcome_final, area_cap1)
             elif house_price_idx == 2: ## 25억 이하
-                st.error("‼️️️*규제지역 캡 적용*‼️**25억 이하 매물에 대해 {}억**".format(area_cap2))
+                st.error("‼️️️*규제지역 캡 고려 필요*‼️**25억 이하 매물에 대해 {}억**".format(area_cap2))
                 ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                 if marriage_history == 1:  # 결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
-                    outcome_final = min(outcome_original, area_cap2) + income_bigger
+                    outcome_final = min(outcome_original, area_cap2) + credit_loan
                 else: ## 결혼안했다면 outcome_final과 캡 중 작은 것
                     outcome_final = min(outcome_final, area_cap2)
             else: ## 25억 초과
-                st.error("‼️️️*규제지역 캡 적용*‼️**25억 초과 매물에 대해 {}억**".format(area_cap3))
+                st.error("‼️️️*규제지역 캡 고려 필요*‼️**25억 초과 매물에 대해 {}억**".format(area_cap3))
                 ## 결혼했다면 outcome_original과 캡 중 작은 것 + 신용대출
                 if marriage_history == 1:  # 결혼했다면, 캡과 신용대출 더하기 전을 비교해서 작은것 + 추가 신용대출 가능
-                    outcome_final = min(outcome_original, area_cap3) + income_bigger
+                    outcome_final = min(outcome_original, area_cap3) + credit_loan
                 else:  ## 결혼안했다면 outcome_final과 캡 중 작은 것
                     outcome_final = min(outcome_final, area_cap3)
 
 
             delta = (outcome_final - outcome_final_org) / outcome_final_org * 100
-            st.metric(label="캡 적용 최종 한도", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
+            if delta == 0:
+                st.metric(label="캡 적용 고려한 한도 (**변화 ❌**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
+            else:
+                st.metric(label="캡 적용 고려한 한도 (**변화 ⭕**)", value='{:.2f}억'.format(outcome_final), delta='{:.2f}%'.format(delta))
+
 
     st.divider()
     st.write(
